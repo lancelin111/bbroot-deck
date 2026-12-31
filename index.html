@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>DECK — Command Center & Personal Launchpad</title>
+<meta name="description" content="DECK — Personal command center, AI workspace launchpad, and quick scratchpad." />
+<style>
+  :root {
+    --bg: #08070f;
+    --surface: rgba(20, 18, 34, 0.72);
+    --border: rgba(255, 255, 255, 0.09);
+    --border-hi: rgba(167, 139, 250, 0.45);
+    --text: #f5f3ff;
+    --muted: #9893b3;
+    --accent: #a78bfa;
+    --accent-2: #f472b6;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; background: var(--bg); color: var(--text); font-family: var(--sans); -webkit-font-smoothing: antialiased; }
+  body {
+    background-image:
+      radial-gradient(circle at 20% 0%, rgba(167, 139, 250, 0.16), transparent 45%),
+      radial-gradient(circle at 85% 10%, rgba(244, 114, 182, 0.11), transparent 42%);
+  }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 28px 24px 64px; min-height: 100vh; display: flex; flex-direction: column; }
+  header { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-bottom: 24px; border-bottom: 1px solid var(--border); }
+  .brand { display: flex; align-items: center; gap: 10px; font-family: var(--mono); font-size: 14px; font-weight: 700; letter-spacing: 0.08em; }
+  .pill { width: 26px; height: 26px; border-radius: 8px; background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: #090714; display: grid; place-items: center; font-weight: 900; }
+  nav { display: flex; gap: 8px; flex-wrap: wrap; }
+  nav a { text-decoration: none; color: var(--muted); font-family: var(--mono); font-size: 12px; padding: 6px 12px; border-radius: 999px; border: 1px solid transparent; transition: 0.2s; }
+  nav a:hover { color: var(--text); border-color: var(--border); }
+  nav a.active { color: var(--accent); border-color: var(--border-hi); background: rgba(167, 139, 250, 0.12); }
+
+  .top-bar { padding: 48px 0 32px; display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 20px; }
+  h1 { font-size: clamp(34px, 4.8vw, 52px); line-height: 1.08; letter-spacing: -0.035em; }
+  h1 span { background: linear-gradient(110deg, #fff 20%, var(--accent) 80%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+  .clock { font-family: var(--mono); font-size: 28px; font-weight: 700; color: var(--text); text-align: right; }
+  .date { font-family: var(--mono); font-size: 12px; color: var(--muted); text-align: right; margin-top: 4px; }
+
+  .bento { display: grid; grid-template-columns: repeat(12, 1fr); gap: 16px; }
+  .tile {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 18px; padding: 22px;
+    backdrop-filter: blur(14px); transition: border-color 0.2s;
+  }
+  .tile:hover { border-color: var(--border-hi); }
+  .span-7 { grid-column: span 7; }
+  .span-5 { grid-column: span 5; }
+  .span-12 { grid-column: span 12; }
+  @media (max-width: 820px) { .span-7, .span-5 { grid-column: span 12; } }
+
+  .tile-title { font-family: var(--mono); font-size: 11px; color: var(--accent); letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 14px; }
+  .links { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  @media (max-width: 520px) { .links { grid-template-columns: 1fr; } }
+  .link-card {
+    text-decoration: none; color: var(--text); padding: 14px; border-radius: 12px;
+    background: rgba(255,255,255,0.03); border: 1px solid var(--border); transition: 0.2s;
+  }
+  .link-card:hover { border-color: var(--border-hi); background: rgba(167,139,250,0.09); transform: translateY(-1px); }
+  .lc-name { font-weight: 650; font-size: 14px; margin-bottom: 4px; display: flex; justify-content: space-between; }
+  .lc-sub { font-size: 12px; color: var(--muted); }
+
+  textarea#pad {
+    width: 100%; min-height: 186px; background: rgba(0,0,0,0.38); border: 1px solid var(--border);
+    border-radius: 12px; padding: 14px; color: var(--text); font-family: var(--mono); font-size: 13px;
+    line-height: 1.6; resize: vertical; outline: none;
+  }
+  textarea#pad:focus { border-color: var(--border-hi); }
+  .pad-foot { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; font-family: var(--mono); font-size: 11px; color: var(--muted); }
+
+  .contact-row { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
+  .btn {
+    display: inline-flex; align-items: center; gap: 8px; text-decoration: none; cursor: pointer;
+    padding: 10px 16px; border-radius: 10px; font-size: 13px; font-weight: 600; border: 1px solid var(--border); transition: 0.2s;
+  }
+  .btn-primary { background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: #090714; border-color: transparent; }
+  .btn-ghost { background: rgba(255,255,255,0.04); color: var(--text); }
+  .btn-ghost:hover { border-color: var(--border-hi); color: var(--accent); }
+
+  footer { margin-top: auto; padding-top: 40px; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; font-family: var(--mono); font-size: 12px; color: var(--muted); }
+  .toast { position: fixed; bottom: 24px; right: 24px; background: #18142b; border: 1px solid var(--border-hi); color: var(--text); padding: 10px 16px; border-radius: 10px; font-family: var(--mono); font-size: 12px; opacity: 0; transition: 0.25s; pointer-events: none; }
+  .toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand"><div class="pill">D</div> DECK.BBROOT.COM</div>
+    <nav>
+      <a href="https://hive.bbroot.com">hive</a>
+      <a href="https://eval.bbroot.com">eval</a>
+      <a href="https://spec.bbroot.com">spec</a>
+      <a class="active" href="https://deck.bbroot.com">deck</a>
+      <a href="https://peer.bbroot.com">peer</a>
+    </nav>
+  </header>
+
+  <main>
+    <div class="top-bar">
+      <div>
+        <h1>Personal <span>Command Deck</span>.</h1>
+      </div>
+      <div>
+        <div class="clock" id="clock">--:--:--</div>
+        <div class="date" id="date">Loading...</div>
+      </div>
+    </div>
+
+    <div class="bento">
+      <div class="tile span-7">
+        <div class="tile-title">Ecosystem Nodes</div>
+        <div class="links">
+          <a class="link-card" href="https://hive.bbroot.com">
+            <div class="lc-name"><span>HIVE</span><span>↗</span></div>
+            <div class="lc-sub">Multi-agent orchestration &amp; swarms</div>
+          </a>
+          <a class="link-card" href="https://eval.bbroot.com">
+            <div class="lc-name"><span>EVAL</span><span>↗</span></div>
+            <div class="lc-sub">Model benchmarks &amp; accuracy harnesses</div>
+          </a>
+          <a class="link-card" href="https://spec.bbroot.com">
+            <div class="lc-name"><span>SPEC</span><span>↗</span></div>
+            <div class="lc-sub">Architecture blueprints &amp; RFCs</div>
+          </a>
+          <a class="link-card" href="https://peer.bbroot.com">
+            <div class="lc-name"><span>PEER</span><span>↗</span></div>
+            <div class="lc-sub">Network identity &amp; direct handshake</div>
+          </a>
+        </div>
+      </div>
+
+      <div class="tile span-5">
+        <div class="tile-title">Local Scratchpad (Auto-Saved)</div>
+        <textarea id="pad" placeholder="Drop quick thoughts, prompts, or commands here... Saved locally in your browser."></textarea>
+        <div class="pad-foot">
+          <span id="savedStatus">Stored in localStorage</span>
+          <button class="btn btn-ghost" style="padding:4px 10px;font-size:11px;" id="clearPad">Clear</button>
+        </div>
+      </div>
+
+      <div class="tile span-12">
+        <div class="contact-row">
+          <div>
+            <div class="tile-title" style="margin-bottom:6px;">Direct Channel</div>
+            <div style="font-size:15px;color:var(--muted);">Reach this workspace anytime at <strong style="color:var(--text);">hi@deck.bbroot.com</strong></div>
+          </div>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;">
+            <a class="btn btn-primary" href="mailto:hi@deck.bbroot.com">Send Email</a>
+            <button class="btn btn-ghost" id="copyMail">Copy Address</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer>
+    <span>DECK · Command Center</span>
+    <span>hi@deck.bbroot.com · Edge TLS Active</span>
+  </footer>
+</div>
+<div class="toast" id="toast">Copied hi@deck.bbroot.com</div>
+<script>
+  function tick() {
+    const d = new Date();
+    document.getElementById('clock').textContent = d.toTimeString().slice(0, 8);
+    document.getElementById('date').textContent = d.toLocaleDateString('en-US', { weekday: 'short', year: 'numeric', month: 'short', day: 'numeric' });
+  }
+  tick(); setInterval(tick, 1000);
+  const pad = document.getElementById('pad');
+  pad.value = localStorage.getItem('deck_pad') || '';
+  pad.addEventListener('input', () => {
+    localStorage.setItem('deck_pad', pad.value);
+    document.getElementById('savedStatus').textContent = 'Saved just now';
+  });
+  document.getElementById('clearPad').addEventListener('click', () => {
+    pad.value = ''; localStorage.removeItem('deck_pad');
+    document.getElementById('savedStatus').textContent = 'Cleared';
+  });
+  document.getElementById('copyMail').addEventListener('click', () => {
+    navigator.clipboard?.writeText('hi@deck.bbroot.com');
+    const t = document.getElementById('toast');
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 1800);
+  });
+</script>
+</body>
+</html>
